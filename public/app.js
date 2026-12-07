@@ -1,6 +1,6 @@
 const app = document.getElementById('app');
 const cache = new Map();
-const BUILD = 'v8';
+const BUILD = 'v12';
 
 const esc = (value) =>
   String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
