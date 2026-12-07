@@ -2,7 +2,7 @@
 // Nothing here invents a value: every field comes from the page it is read from,
 // and pages that do not carry a field leave it empty.
 
-import { clean, decodeEntities, parseNumber, parsePrice, parseStrength, parsePack, parseForm, strengthKey } from './util.js';
+import { clean, decodeEntities, parseNumber, parsePrice, parseStrength, parsePack, parseForm, strengthKey, packLabel } from './util.js';
 
 const BASE = 'https://egyptdwa.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
@@ -129,7 +129,10 @@ export async function drug(id) {
   const nameAr = clean(rows['الاسم العربي'] || '') || title;
   const nameEn = clean(rows['الاسم الإنجليزي'] || '') || title;
   const alternatives = parseAlternatives(html);
-  const parsedStrength = parseStrength(strength);
+  // Some pages leave the strength cell empty; the product name still carries it.
+  const parsedStrength = parseStrength(strength) || parseStrength(nameAr) || parseStrength(nameEn);
+  const UNIT_AR = { mg: 'مجم', g: 'جم', ml: 'مل' };
+  const strengthText = strength || (parsedStrength ? `${parsedStrength.value} ${UNIT_AR[parsedStrength.unit] || parsedStrength.unit}` : '');
 
   return {
     id,
@@ -137,8 +140,8 @@ export async function drug(id) {
     nameEn,
     scientific: clean(rows['الاسم العلمي'] || ''),
     ingredient: ingredientAr,
-    strength: strength || '',
-    strengthKey: parsedStrength ? strengthKey(strength) : '',
+    strength: strengthText,
+    strengthKey: parsedStrength ? `${parsedStrength.value}${parsedStrength.unit}` : '',
     form: parseForm(nameAr) || parseForm(nameEn),
     category: clean(rows['التصنيف'] || ''),
     company: clean(rows['الشركة المصنّعة'] || ''),
@@ -151,6 +154,27 @@ export async function drug(id) {
     alternatives,
     sourceUrl: `${BASE}/m/${id}`,
   };
+}
+
+// The "last checked" date lives on each product's own page, not on the list
+// cards, so a list of prices only carries dates when we read those pages. A page
+// we cannot read leaves its date empty; no date is ever filled in from another
+// product or from today's date.
+export async function priceDates(ids, { limit = 10 } = {}) {
+  const wanted = [...new Set((ids || []).filter(Boolean))].slice(0, limit);
+  const out = {};
+  await Promise.all(
+    wanted.map(async (id) => {
+      try {
+        const html = await fetchPage(`/m/${encodeURIComponent(id)}`, { timeoutMs: 6000 });
+        const checked = clean(tableRows(html)['آخر تحقق من السعر'] || '');
+        if (checked) out[id] = checked;
+      } catch {
+        // unreadable page: the date stays unknown rather than guessed
+      }
+    })
+  );
+  return out;
 }
 
 // The ingredient page groups every product that shares an active ingredient by
@@ -170,11 +194,18 @@ export async function alternativesFor(drugRecord) {
   }
 
   const wanted = drugRecord.strengthKey || strengthKey(drugRecord.strength);
-  let group = groups.find((candidate) => {
-    const parsed = parseStrength(candidate.label);
-    return parsed && strengthKey(candidate.label) === wanted;
-  });
-  if (!group) group = groups.find((candidate) => candidate.label.includes(drugRecord.strength.replace(/\s+/g, ''))) || null;
+  // Without a strength there is nothing to match on: taking the first group
+  // would silently compare a 500 mg product against 1000 mg products.
+  let group = null;
+  if (wanted) {
+    group = groups.find((candidate) => {
+      const parsed = parseStrength(candidate.label);
+      return parsed && strengthKey(candidate.label) === wanted;
+    });
+    if (!group && drugRecord.strength) {
+      group = groups.find((candidate) => candidate.label.includes(drugRecord.strength.replace(/\s+/g, ''))) || null;
+    }
+  }
 
   const base = group ? group.items : drugRecord.alternatives;
   const items = base
@@ -187,7 +218,7 @@ export async function alternativesFor(drugRecord) {
         company: item.company || '',
         price: item.price,
         unitPrice: pack && item.price ? Math.round((item.price / pack.count) * 100) / 100 : null,
-        unitLabel: pack ? `${pack.count} ${pack.unit}` : '',
+        unitLabel: packLabel(pack),
         form: parseForm(item.name),
       };
     })

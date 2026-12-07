@@ -1,9 +1,11 @@
 import { ASSETS } from './assets.js';
-import { search, drug, alternativesFor, ingredientSummary, SOURCE } from './egyptdwa.js';
+import { search, drug, alternativesFor, ingredientSummary, priceDates, SOURCE } from './egyptdwa.js';
 import { lookupInfo } from './info.js';
-import { parsePack } from './util.js';
+import { buildSwap, describe } from './swap.js';
+import { parsePack, packLabel } from './util.js';
 
 const CACHE_SECONDS = 60 * 60 * 6;
+const DATE_LIST_LIMIT = 20;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -40,14 +42,58 @@ function asset(path) {
   });
 }
 
+// ---- dates -------------------------------------------------------------
+// The source prints its own check date as dd/mm/yyyy. We never substitute
+// "today" for it: the two dates are shown side by side in the UI, one is when
+// the source last verified the price and the other is when we read the page.
+
+function parseSourceDate(value) {
+  const match = String(value || '').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (!day || !month || !year || day > 31 || month > 12) return null;
+  return Date.UTC(year, month - 1, day);
+}
+
+function cairoToday() {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'Africa/Cairo',
+  }).format(new Date());
+}
+
+function priceFreshness(checkedAt) {
+  const stamp = parseSourceDate(checkedAt);
+  if (stamp === null) {
+    return { days: null, tone: 'unknown', label: 'المصدر مش معلن تاريخ تحقق' };
+  }
+  const today = new Date();
+  const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const days = Math.round((midnight - stamp) / 86400000);
+  if (days <= 0) return { days, tone: 'ok', label: 'المصدر محقّق من السعر النهاردة' };
+  if (days <= 30) return { days, tone: 'recent', label: `آخر تحقق قبل ${days} يوم` };
+  if (days <= 90) return { days, tone: 'old', label: `آخر تحقق قبل ${days} يوم — السعر ممكن يكون اتغيّر` };
+  return { days, tone: 'stale', label: `آخر تحقق قبل ${days} يوم — سعر قديم` };
+}
+
+function withDates(items, dates) {
+  return items.map((item) => ({ ...item, checkedAt: dates[item.id] || '' }));
+}
+
 async function handleSearch(url, ctx) {
   const query = (url.searchParams.get('q') || '').trim().slice(0, 80);
   if (query.length < 2) return text('query_too_short');
   return cached(new Request(url.toString()), ctx, async () => {
     const result = await search(query);
+    const dates = await priceDates(result.items.map((item) => item.id), { limit: DATE_LIST_LIMIT });
     return json({
       query: result.query,
-      items: result.items,
+      items: withDates(result.items, dates),
+      readAt: cairoToday(),
       source: { name: SOURCE.name, url: result.sourceUrl },
       fetchedAt: new Date().toISOString(),
     });
@@ -66,20 +112,59 @@ async function handleDrug(url, ctx) {
 
     const ownPack = parsePack(record.name) || parsePack(record.nameEn);
     const currentUnitPrice = ownPack && record.price ? Math.round((record.price / ownPack.count) * 100) / 100 : null;
-    const currentPackLabel = ownPack ? `${ownPack.count} ${ownPack.unit}` : '';
+    const currentPackLabel = packLabel(ownPack);
     const form = record.form || '';
-    const items = alternatives.items.map((item) => ({
-      ...item,
-      sameForm: Boolean(form && item.form && item.form === form),
-    }));
-    items.sort((a, b) => {
-      if (a.sameForm !== b.sameForm) return a.sameForm ? -1 : 1;
+    const info = lookupInfo(record);
+    // A combination product carries more than one active ingredient. The source
+    // groups products by the first ingredient's strength, so a plain product can
+    // land in the same group; the UI says so instead of implying equivalence.
+    const combination = (record.strength || '').includes('+') || (record.scientific || '').includes('+');
+
+    const currentMeta = describe({
+      name: record.name,
+      nameEn: record.nameEn,
+      form,
+      strength: record.strength,
+      pack: ownPack,
+      price: record.price,
+      priceCheckedAt: record.priceCheckedAt,
+    });
+
+    // Same ingredient and same strength are the starting point, not the answer.
+    // A product only counts as a like-for-like alternative when the form and the
+    // release match too; everything else is shown separately and without a
+    // saving figure.
+    const described = alternatives.items.map((item) => {
+      const meta = describe(item);
+      return {
+        ...item,
+        form: meta.form,
+        strength: meta.strength,
+        route: meta.route,
+        release: meta.release,
+        releaseKey: meta.releaseKey,
+        sameForm: Boolean(form && meta.form && meta.form === form),
+      };
+    });
+
+    const byUnit = (a, b) => {
       const left = a.unitPrice ?? a.price ?? Number.POSITIVE_INFINITY;
       const right = b.unitPrice ?? b.price ?? Number.POSITIVE_INFINITY;
       return left - right;
-    });
-    const sameFormItems = items.filter((item) => item.sameForm && item.price !== null);
-    const cheapest = sameFormItems[0] || null;
+    };
+
+    const sameFormItems = described.filter((item) => item.sameForm);
+    const comparable = sameFormItems.filter((item) => item.releaseKey === currentMeta.releaseKey).sort(byUnit);
+    // Both sides have to state a release before we can call them different.
+    const releaseMismatch = sameFormItems
+      .filter((item) => item.releaseKey && currentMeta.releaseKey && item.releaseKey !== currentMeta.releaseKey)
+      .sort(byUnit);
+    const releaseUnclear = sameFormItems
+      .filter((item) => item.releaseKey !== currentMeta.releaseKey && !(item.releaseKey && currentMeta.releaseKey))
+      .sort(byUnit);
+    const otherForm = described.filter((item) => !item.sameForm).sort(byUnit);
+
+    const cheapest = comparable.find((item) => item.price !== null) || null;
     let saving = null;
     let savingBasis = '';
     if (cheapest && currentUnitPrice && cheapest.unitPrice) {
@@ -90,18 +175,51 @@ async function handleDrug(url, ctx) {
       savingBasis = 'pack';
     }
 
+    // The source groups products by active ingredient and strength, and that
+    // group label is the source's own statement that these two share a strength.
+    // Combination products often print only one component in their name, so the
+    // group label is used for the comparison instead of a name-parsed number.
+    const sharedStrength = (alternatives.groupLabel || '')
+      .replace(record.ingredient || '', '')
+      .replace(/\(\s*\d+\s*\)\s*$/, '')
+      .trim();
+
+    const shown = [...comparable, ...releaseMismatch, ...releaseUnclear, ...otherForm].slice(0, 14);
+    const dates = await priceDates(shown.map((item) => item.id), { limit: DATE_LIST_LIMIT });
+    const withDate = (list) => withDates(list, dates);
+    const pricedCheapest = cheapest ? { ...cheapest, checkedAt: dates[cheapest.id] || '' } : null;
+
     return json({
       drug: record,
       alternatives: {
-        items: items.slice(0, 14),
+        comparable: withDate(comparable).slice(0, 14),
+        releaseMismatch: withDate(releaseMismatch).slice(0, 6),
+        releaseUnclear: withDate(releaseUnclear).slice(0, 6),
+        otherForm: withDate(otherForm).slice(0, 10),
         total: alternatives.items.length,
-        sameFormCount: sameFormItems.length,
         source: { name: SOURCE.name, url: alternatives.sourceUrl || record.sourceUrl },
       },
-      info: lookupInfo(record),
+      info,
       ingredientSummary: summary && summary.intro ? summary : null,
       priceSource: { name: SOURCE.name, url: record.sourceUrl, checkedAt: record.priceCheckedAt },
-      cheapest,
+      freshness: priceFreshness(record.priceCheckedAt),
+      combination,
+      readAt: cairoToday(),
+      swap: buildSwap({
+        current: {
+          name: record.name,
+          nameEn: record.nameEn,
+          form,
+          strength: record.strength,
+          pack: ownPack,
+          price: record.price,
+          priceCheckedAt: record.priceCheckedAt,
+        },
+        alternative: pricedCheapest,
+        strengthLabel: pricedCheapest ? sharedStrength : '',
+        dose: info ? { text: info.dose, source: info.source, checkedOn: info.checkedOn } : null,
+      }),
+      cheapest: pricedCheapest,
       saving,
       savingBasis,
       currentUnitPrice,

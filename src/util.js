@@ -89,24 +89,42 @@ export function parsePack(input) {
   return { count, unit: match[2] };
 }
 
-// Detects the dosage form from the product name, in Arabic.
+// Detects the dosage form from the product name. Latin needles are matched on
+// word boundaries so a brand such as "glucophage" cannot be read as a gel, and
+// short Arabic words are matched as whole words for the same reason.
 const FORM_RULES = [
-  [['شراب', 'susp', 'syrup', 'syr'], 'شراب'],
-  [['قطرة', 'قطره', 'drops', 'eye drop'], 'قطرة'],
-  [['امبول', 'أمبول', 'amp', 'vial', 'فيال', 'حقن', 'inj'], 'حقن'],
-  [['لبوس', 'اقماع', 'أقماع', 'تحاميل', 'supp', 'suppositor'], 'لبوس'],
-  [['مرهم', 'كريم', 'cream', 'ointment', 'gel', 'جل'], 'مرهم/كريم'],
-  [['بخاخ', 'spray', 'استنشاق', 'inhaler'], 'بخاخ'],
-  [['كبسول', 'cap', 'caplet'], 'كبسولات'],
-  [['اقراص', 'أقراص', 'قرص', 'tab', 'f.c', 'tablet'], 'أقراص'],
-  [['اكياس', 'أكياس', 'sachet', 'sach'], 'أكياس'],
+  [/شراب|susp|syrup|(?<![a-z])syr(?![a-z])/, 'شراب'],
+  [/قطرة|قطره|(?<![a-z])drops?(?![a-z])|eye drop/, 'قطرة'],
+  [/امبول|أمبول|(?<![a-z])amps?(?![a-z])|(?<![a-z])vials?(?![a-z])|فيال|حقن|(?<![a-z])inj(?![a-z])/, 'حقن'],
+  [/لبوس|اقماع|أقماع|تحاميل|(?<![a-z])supps?(?![a-z])|suppositor/, 'لبوس'],
+  [/مرهم|كريم|(?<![a-z])cream(?![a-z])|ointment|(?<![a-z])gel(?![a-z])|(?<![ء-ي])جيل(?![ء-ي])/, 'مرهم/كريم'],
+  [/بخاخ|(?<![a-z])spray(?![a-z])|استنشاق|inhaler/, 'بخاخ'],
+  [/كبسول|(?<![a-z])caps?(?![a-z])|caplet/, 'كبسولات'],
+  [/اقراص|أقراص|قرص|(?<![a-z])tabs?(?![a-z])|(?<![a-z])tablets?(?![a-z])|tablet|(?<![a-z])f\.?c(?![a-z])/, 'أقراص'],
+  [/اكياس|أكياس|(?<![a-z])sachets?(?![a-z])|sach/, 'أكياس'],
 ];
 
 export function parseForm(input) {
   if (!input) return '';
   const text = String(input).toLowerCase();
-  for (const [needles, label] of FORM_RULES) {
-    if (needles.some((needle) => text.includes(needle))) return label;
+  for (const [pattern, label] of FORM_RULES) {
+    if (pattern.test(text)) return label;
   }
   return '';
+}
+
+const PACK_UNIT_AR = {
+  'قرص': 'قرص', 'اقراص': 'قرص', 'أقراص': 'قرص', 'كبسولة': 'كبسولة', 'كبسولات': 'كبسولة',
+  'لبوس': 'لبوس', 'امبول': 'أمبول', 'أمبول': 'أمبول', 'فيال': 'فيال', 'قمع': 'لبوس',
+  'شريط': 'شريط', 'اكياس': 'كيس', 'أكياس': 'كيس',
+  tab: 'قرص', tabs: 'قرص', tablet: 'قرص', tablets: 'قرص',
+  cap: 'كبسولة', caps: 'كبسولة', capsule: 'كبسولة', capsules: 'كبسولة',
+  supp: 'لبوس', supps: 'لبوس', amp: 'أمبول', amps: 'أمبول',
+  sachet: 'كيس', sachets: 'كيس', vial: 'فيال', vials: 'فيال',
+};
+
+// "20 tab" -> "20 قرص" ; anything we do not know is left as the source wrote it.
+export function packLabel(pack) {
+  if (!pack || !pack.count) return '';
+  return `${pack.count} ${PACK_UNIT_AR[pack.unit] || pack.unit}`;
 }

@@ -15,6 +15,7 @@ Arabic-first web app that looks up an Egyptian medicine, shows its price, lists 
 - Search by trade name, Arabic or English.
 - For each medicine: price, active ingredient, strength, dosage form, manufacturer.
 - Cheaper alternatives with the same active ingredient and strength, sorted by price per unit (per tablet/suppository), not by box price, so a 20-tablet box and a 24-tablet box are compared fairly.
+- A "before you swap" block on every medicine page: dosage form, strength, route, release (immediate or extended), pack size and the usual dose, side by side with the cheapest alternative, plus a plain line that the swap decision belongs to the pharmacist.
 - Drug information (use, usual dose, key warnings), each block carrying the page it was read from.
 - A standing notice that this is not medical advice.
 
@@ -22,7 +23,7 @@ Arabic-first web app that looks up an Egyptian medicine, shows its price, lists 
 
 | Data | Source | Notes |
 | --- | --- | --- |
-| Price, active ingredient, strength, company, category | [egyptdwa.com](https://egyptdwa.com) drug pages | Read live per request. Every price is shown with the **last-checked date published on that page**. If a page has no price, the app says the price is unconfirmed instead of showing a number. |
+| Price, active ingredient, strength, company, category | [egyptdwa.com](https://egyptdwa.com) drug pages | Read live per request. Every price is shown with the **last-checked date published on that page**. If a page has no price, the app says the price is unconfirmed instead of showing a number. Two dates sit under every price: the date the source last checked it, and the date we read the page. A published price is never presented as confirmed at the moment you look. |
 | Cheaper alternatives | egyptdwa.com ingredient pages | Grouped by active ingredient and strength. |
 | Ingredient summary | egyptdwa.com ingredient page | Shown when we have no reviewed dose/warning text. |
 | Use, dose, warnings | NHS medicines pages (linked per molecule) | Covered today: paracetamol, amoxicillin, azithromycin, cetirizine, metformin. Other medicines deliberately show "not verified yet" instead of guessed text. |
@@ -40,6 +41,7 @@ src/
   worker.js        router: static assets + JSON API
   egyptdwa.js      live page reader (search, drug, ingredient groups)
   info.js          reviewed ingredient summaries with sources
+  swap.js          "before you swap" comparison (form, route, release, pack)
   util.js          text, price, strength and pack helpers
   assets.js        generated: front-end inlined for the worker
 scripts/
@@ -74,6 +76,7 @@ No build step is needed to read the code; the worker modules are plain ES module
 - Prices change. A price is only as fresh as the date printed under it.
 - The price source is a third-party tracker, not the manufacturer or the pharmacy counter.
 - Reviewed dose/warning text covers five molecules so far. Everything else points to the pharmacist and the leaflet inside the box.
+- Same active ingredient and same strength do not make two products interchangeable. Form, dose, route and release change how a medicine is used, so the app shows them side by side instead of implying a swap. A same-form product whose release is not stated is kept out of the matching group and gets no saving figure.
 - Alternatives are alternatives, not recommendations. Switching a medicine is a doctor's or pharmacist's call.
 
 ## Disclaimer
@@ -95,6 +98,7 @@ Dawak is a price comparison and general-information tool. It is not medical advi
 - بحث بالاسم التجاري بالعربي أو الإنجليزي.
 - لكل دوا: السعر، المادة الفعالة، التركيز، الشكل، الشركة المصنّعة.
 - أرخص بدائل بنفس المادة والتركيز، مرتبة بسعر الوحدة (القرص) مش سعر العلبة، عشان المقارنة تبقى عادلة.
+- بلوك «قبل ما تبدّل» في كل صفحة: الشكل الدوائي، التركيز، طريقة الإعطاء، الإطلاق (فوري/ممتد)، حجم العلبة والجرعة، جنب أرخص بديل، وسطر واضح إن قرار التبديل للصيدلي مش للأداة.
 - معلومات الدواء: الاستخدام، الجرعة المعتادة، أهم التحذيرات، وكل جزء معاه صفحة مصدره.
 - تنبيه ثابت إن ده مش استشارة طبية.
 
@@ -102,7 +106,7 @@ Dawak is a price comparison and general-information tool. It is not medical advi
 
 | البيانات | المصدر | ملاحظات |
 | --- | --- | --- |
-| السعر، المادة الفعالة، التركيز، الشركة، التصنيف | صفحات الأدوية على [إيجيبت دواء](https://egyptdwa.com) | بتتقرا لايف مع كل طلب، وكل سعر معاه **تاريخ آخر تحقق** منشور على نفس الصفحة. لو الصفحة مفيهاش سعر، الموقع بيقول إن السعر غير مؤكد بدل ما يحط رقم. |
+| السعر، المادة الفعالة، التركيز، الشركة، التصنيف | صفحات الأدوية على [إيجيبت دواء](https://egyptdwa.com) | بتتقرا لايف مع كل طلب، وكل سعر معاه **تاريخ آخر تحقق** منشور على نفس الصفحة. لو الصفحة مفيهاش سعر، الموقع بيقول إن السعر غير مؤكد بدل ما يحط رقم. وتحت كل سعر تاريخين: تاريخ آخر تحقق عند المصدر، والتاريخ اللي إحنا قرينا فيه الصفحة. السعر المنشور مش بيتعرض كأنه مؤكد لحظة العرض. |
 | البدائل الأرخص | صفحات المواد الفعالة عند نفس المصدر | مجمّعة بالمادة الفعالة والتركيز. |
 | ملخص المادة الفعالة | صفحة المادة عند نفس المصدر | بيظهر لما ميكونش عندنا نص جرعة/تحذيرات مراجع. |
 | الاستخدام، الجرعة، التحذيرات | صفحات أدوية NHS (لينك لكل مادة) | متاح دلوقتي لـ: باراسيتامول، أموكسيسيلين، أزيثرومايسين، سيتيريزين، ميتفورمين. أي دوا تاني بنقول صراحة إننا لسه ما تحققناش منه بدل ما نألّف. |
@@ -125,6 +129,7 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... ./scripts/deploy.sh dawak
 - الأسعار بتتغيّر، والسعر قديم بقدر تاريخ آخر تحقق المكتوب تحته.
 - مصدر السعر متتبّع أسعار طرف تالت، مش المصنّع ولا الصيدلية.
 - نصوص الجرعة والتحذيرات المراجعة بتغطي خمس مواد لحد دلوقتي، والباقي بيحوّلك للصيدلي وللنشرة اللي جوه العلبة.
+- نفس المادة ونفس التركيز مش معناهم إن الدواين بديلين لبعض. الشكل والجرعة وطريقة الإعطاء والإطلاق بيغيّروا الاستخدام، والموقع بيعرضهم جنب بعض بدل ما يوحي بتبديل. والدوا اللي شكله زي بعض بس إطلاقه مش مذكور بيتحط في مجموعة لوحده من غير نسبة توفير.
 - البديل بديل، مش توصية. تغيير أي دوا قرار الدكتور أو الصيدلي.
 
 ## تنبيه

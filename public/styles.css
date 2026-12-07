@@ -627,6 +627,63 @@ a.row:hover { background: #fbfaf4; }
   to { opacity: 1; transform: none; }
 }
 
+/* ---------- price provenance ---------- */
+
+.price-card .pflag {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.price-card .pflag.ok { background: var(--lime); color: var(--ink); }
+.price-card .pflag.recent { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.price-card .pflag.old { background: #ffd9a8; color: #5a3210; }
+.price-card .pflag.unknown { background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.85); }
+
+.price-card .plines { position: relative; font-size: 12.5px; line-height: 1.85; color: rgba(255, 255, 255, 0.74); }
+.price-card .plines b { color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.price-card .pnote { color: #fff; }
+
+.checked { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.nop { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+
+/* ---------- before you swap ---------- */
+
+.swap-card { padding: 0; }
+
+.shead, .srow {
+  display: grid;
+  grid-template-columns: 84px 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.shead { border-top: 0; background: #fbfaf4; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.srow { font-size: 13.5px; line-height: 1.65; }
+.srow .swk { font-size: 12.5px; color: var(--ink-2); }
+.srow .sa { font-weight: 600; }
+.srow .sb { color: var(--ink-2); }
+.srow.diff { background: var(--lime-soft); }
+.srow.diff .swk { color: var(--ink); }
+.srow.diff .sb { color: var(--ink); font-weight: 600; }
+.swap-flag { margin: 12px 16px 0; font-size: 12.5px; line-height: 1.8; color: var(--ink-2); }
+.swap-dose { margin: 14px 16px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.swap-dose h3 { margin: 0 0 5px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--green); }
+.swap-dose p { margin: 0; font-size: 13.5px; line-height: 1.9; }
+.swap-note { margin: 14px 16px 16px; padding: 12px 14px; border-radius: var(--r-md); background: #fdf1ec; border: 1px solid #f4d8cd; color: #7a2e1b; font-size: 12.5px; line-height: 1.9; }
+.listnote { margin: 10px 2px 0; line-height: 1.8; }
+
+@media (min-width: 880px) {
+  .shead, .srow { grid-template-columns: 110px 1fr 1fr; padding: 12px 20px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fade, .sk { animation: none; }
 }
