@@ -1,0 +1,10 @@
+{
+  "name": "dawak",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Arabic-first medicine price comparison and drug information for Egypt",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}
