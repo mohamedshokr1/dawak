@@ -253,8 +253,8 @@ main {
   padding-top: 14px;
   border-top: 1px dashed var(--line);
 }
-.price-now { font-size: 30px; font-weight: 700; color: var(--mint); line-height: 1; }
-.price-now span { font-size: 14px; font-weight: 500; color: #7fd8b9; margin-inline-start: 4px; }
+.price-now { font-size: 30px; font-weight: 700; color: var(--mint); line-height: 1; white-space: nowrap; }
+.price-now span { font-size: 14px; font-weight: 500; color: #7fd8b9; margin-inline-start: 5px; white-space: nowrap; }
 .price-note { text-align: end; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
 .price-note b { color: #c8d6d2; font-weight: 600; }
 

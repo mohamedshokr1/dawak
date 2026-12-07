@@ -1,5 +1,6 @@
 const app = document.getElementById('app');
 const cache = new Map();
+const BUILD = 'v6';
 
 const esc = (value) =>
   String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,12 +10,28 @@ const money = (value) => {
   return Number(value).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 };
 
+const UNIT_AR = {
+  tab: 'قرص', tabs: 'قرص', tablet: 'قرص', tablets: 'قرص',
+  cap: 'كبسولة', caps: 'كبسولة', capsule: 'كبسولة', capsules: 'كبسولة',
+  supp: 'لبوس', supps: 'لبوس', amp: 'أمبول', amps: 'أمبول',
+  sachet: 'كيس', sachets: 'كيس', vial: 'فيال', vials: 'فيال',
+};
+
+const unitLabel = (item) => {
+  if (!item) return '';
+  const raw = item.unitLabel || '';
+  const match = raw.match(/^(\d+)\s*([A-Za-z]+)$/);
+  if (match && UNIT_AR[match[2].toLowerCase()]) return `${match[1]} ${UNIT_AR[match[2].toLowerCase()]}`;
+  return raw;
+};
+
 const SOURCE_LINK = (label, url) =>
   url ? `<a class="src" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : '';
 
 async function getJson(path) {
   if (cache.has(path)) return cache.get(path);
-  const res = await fetch(path, { headers: { accept: 'application/json' } });
+  const url = path + (path.includes('?') ? '&' : '?') + 'v=' + BUILD;
+  const res = await fetch(url, { headers: { accept: 'application/json' } });
   let payload = null;
   try {
     payload = await res.json();
@@ -132,16 +149,16 @@ function renderSearch(query) {
 
 function altRow(item, currentUnitPrice) {
   let saving = null;
-  if (currentUnitPrice && item.unitPrice) saving = Math.round((1 - item.unitPrice / currentUnitPrice) * 100);
+  if (item.sameForm && currentUnitPrice && item.unitPrice) saving = Math.round((1 - item.unitPrice / currentUnitPrice) * 100);
   const isBest = saving !== null && saving > 0;
   return `<a class="alt${isBest ? ' best' : ''}" href="#/d/${esc(item.id)}">
     <span class="body">
       <span class="name">${esc(item.name)}</span>
-      <span class="sub">${esc([item.company, item.form].filter(Boolean).join(' · ') || item.unitLabel || '')}</span>
+      <span class="sub">${esc([item.company, item.form].filter(Boolean).join(' · ') || unitLabel(item) || '')}</span>
     </span>
     <span class="side">
       <span class="p">${item.price !== null ? `${money(item.price)} ج` : '—'}</span>
-      <span class="u">${item.unitLabel ? esc(item.unitLabel) : ''}</span>
+      <span class="u">${unitLabel(item) ? esc(unitLabel(item)) : ''}</span>
       ${saving !== null && saving > 0 ? `<span class="badge-save">توفير ${saving}%</span>` : ''}
     </span>
   </a>`;
@@ -186,20 +203,25 @@ function renderDetail(id) {
              <div class="alt best">
                <span class="body">
                  <span class="name">${esc(data.cheapest.name)}</span>
-                 <span class="sub">${esc([data.cheapest.company, data.cheapest.form].filter(Boolean).join(' · ') || data.cheapest.unitLabel || '')}</span>
+                 <span class="sub">${esc([data.cheapest.company, data.cheapest.form].filter(Boolean).join(' · ') || unitLabel(data.cheapest) || '')}</span>
                </span>
                <span class="side">
                  <span class="p">${data.cheapest.price !== null ? `${money(data.cheapest.price)} ج` : '—'}</span>
-                 <span class="u">${esc(data.cheapest.unitLabel || '')}</span>
+                 <span class="u">${esc(unitLabel(data.cheapest))}</span>
                  <span class="badge-save">أوفر ${data.saving}%</span>
                </span>
              </div>`
           : '';
 
+      const sameForm = alternatives.filter((item) => item.sameForm);
+      const otherForm = alternatives.filter((item) => !item.sameForm);
       const altList = alternatives.length
-        ? `<div class="section-title"><h2>بدائل بنفس المادة الفعالة والتركيز</h2><small>${data.alternatives.total || alternatives.length} دوا</small></div>
-           <div class="list">${alternatives.map((item) => altRow(item, currentUnit)).join('')}</div>
-           <p class="small muted" style="margin:10px 2px 0;line-height:1.7">الترتيب بأرخص سعر للوحدة (القرص/اللبوس) عشان المقارنة تبقى عادلة مهما كان حجم العلبة. ${SOURCE_LINK('مصدر البدائل', data.alternatives.source && data.alternatives.source.url)}</p>`
+        ? `${sameForm.length ? `<div class="section-title"><h2>بدائل بنفس المادة والتركيز والشكل</h2><small>${sameForm.length} دوا</small></div>
+           <div class="list">${sameForm.map((item) => altRow(item, currentUnit)).join('')}</div>` : ''}
+           ${otherForm.length ? `<div class="section-title"><h2>نفس المادة والتركيز بشكل تاني</h2><small>${otherForm.length} دوا</small></div>
+           <div class="list">${otherForm.map((item) => altRow(item, null)).join('')}</div>
+           <p class="small muted" style="margin:10px 2px 0;line-height:1.7">دي أشكال مختلفة (لبوس/كبسولات/شراب) — مش بديل مباشر عن الشكل اللي بتاخده، فمفيش نسبة توفير هنا. اسأل الصيدلي أو الدكتور قبل أي تبديل.</p>` : ''}
+           <p class="small muted" style="margin:10px 2px 0;line-height:1.7">الترتيب بأرخص سعر للوحدة (القرص/اللبوس) عشان المقارنة تبقى عادلة مهما كان حجم العلبة. تاريخ آخر تحقق لكل بديل، والمادة الفعالة المتسجّلة له، موجودين على صفحته عند المصدر — افتح البديل تشوفهم قبل أي قرار. ${SOURCE_LINK('مصدر البدائل', data.alternatives.source && data.alternatives.source.url)}</p>`
         : `<div class="section-title"><h2>بدائل بنفس المادة الفعالة والتركيز</h2></div>
            <div class="empty"><b>مفيش بدائل متسجّلة بنفس التركيز</b><p>المصدر مفيهوش دوا تاني بنفس المادة الفعالة والتركيز ده. اسأل الصيدلي عن بديل مناسب.</p></div>`;
 

@@ -35,7 +35,7 @@ function asset(path) {
   return new Response(file.body, {
     headers: {
       'content-type': file.type,
-      'cache-control': path === '/index.html' ? 'public, max-age=0, must-revalidate' : 'public, max-age=3600',
+      'cache-control': /\.(png|jpg|jpeg|webp|svg|ico)$/.test(path) ? 'public, max-age=86400' : 'public, max-age=0, must-revalidate',
     },
   });
 }
@@ -67,7 +67,19 @@ async function handleDrug(url, ctx) {
     const ownPack = parsePack(record.name) || parsePack(record.nameEn);
     const currentUnitPrice = ownPack && record.price ? Math.round((record.price / ownPack.count) * 100) / 100 : null;
     const currentPackLabel = ownPack ? `${ownPack.count} ${ownPack.unit}` : '';
-    const cheapest = alternatives.items.find((item) => item.price !== null) || null;
+    const form = record.form || '';
+    const items = alternatives.items.map((item) => ({
+      ...item,
+      sameForm: Boolean(form && item.form && item.form === form),
+    }));
+    items.sort((a, b) => {
+      if (a.sameForm !== b.sameForm) return a.sameForm ? -1 : 1;
+      const left = a.unitPrice ?? a.price ?? Number.POSITIVE_INFINITY;
+      const right = b.unitPrice ?? b.price ?? Number.POSITIVE_INFINITY;
+      return left - right;
+    });
+    const sameFormItems = items.filter((item) => item.sameForm && item.price !== null);
+    const cheapest = sameFormItems[0] || null;
     let saving = null;
     let savingBasis = '';
     if (cheapest && currentUnitPrice && cheapest.unitPrice) {
@@ -81,8 +93,9 @@ async function handleDrug(url, ctx) {
     return json({
       drug: record,
       alternatives: {
-        items: alternatives.items.slice(0, 12),
+        items: items.slice(0, 14),
         total: alternatives.items.length,
+        sameFormCount: sameFormItems.length,
         source: { name: SOURCE.name, url: alternatives.sourceUrl || record.sourceUrl },
       },
       info: lookupInfo(record),
