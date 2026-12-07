@@ -48,6 +48,10 @@ scripts/
 assets/header.svg  animated banner
 ```
 
+## Design
+
+The interface is built from [`style.json`](style.json): paper background, deep green for the price, one lime accent, flat surfaces, no glow. The price is the largest element on every screen. Three references set the direction: Wise (the number is the hero), Capsule (calm flat colour blocks), Careem in Arabic (RTL mobile rhythm).
+
 ### API
 
 | Endpoint | Returns |
@@ -104,6 +108,10 @@ Dawak is a price comparison and general-information tool. It is not medical advi
 | الاستخدام، الجرعة، التحذيرات | صفحات أدوية NHS (لينك لكل مادة) | متاح دلوقتي لـ: باراسيتامول، أموكسيسيلين، أزيثرومايسين، سيتيريزين، ميتفورمين. أي دوا تاني بنقول صراحة إننا لسه ما تحققناش منه بدل ما نألّف. |
 
 هيئة الدواء المصرية مش بتنشر أرقام أسعار على بحثها العام — بتعرض بيانات التسجيل وحالة السعر، مش رقم. عشان كده الأسعار هنا متقراة من متتبّع أسعار بيقول آخر مرة تحقق فيها من كل سعر، وتاريخ التحقق مطبوع في كل شاشة.
+
+## التصميم
+
+الواجهة مبنية من [`style.json`](style.json): ورق فاتح، أخضر غامق للسعر، لمسة ليمون واحدة، أسطح مسطّحة بدون جلو. السعر هو أكبر عنصر في كل شاشة. الاتجاه جاي من تلات مراجع: Wise (الرقم هو البطل)، Capsule (بلوكات لون مسطحة وهادية)، وكريم بالعربي (إيقاع الموبايل في RTL).
 
 ## التشغيل والنشر
 

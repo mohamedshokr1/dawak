@@ -1,6 +1,6 @@
 const app = document.getElementById('app');
 const cache = new Map();
-const BUILD = 'v6';
+const BUILD = 'v8';
 
 const esc = (value) =>
   String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +28,8 @@ const unitLabel = (item) => {
 const SOURCE_LINK = (label, url) =>
   url ? `<a class="src" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : '';
 
+const ARROW = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>`;
+
 async function getJson(path) {
   if (cache.has(path)) return cache.get(path);
   const url = path + (path.includes('?') ? '&' : '?') + 'v=' + BUILD;
@@ -48,37 +50,37 @@ async function getJson(path) {
 }
 
 function skeletons(count = 4) {
-  return `<div class="list">${Array.from({ length: count }, () => '<div class="skeleton"></div>').join('')}</div>`;
+  return `<div>${Array.from({ length: count }, () => '<div class="sk"></div>').join('')}</div>`;
 }
 
 function errorBlock(error) {
   if (error && error.message === 'not_found') {
     return `<div class="empty">
-      <b>الدواء ده مش موجود عند المصدر</b>
-      <p>ممكن يكون الاسم مكتوب بشكل مختلف أو الدواء مش مسجّل. جرّب تكتبه زي ما هو على العلبة، أو ارجع للبحث.</p>
-      <p style="margin-top:10px"><a class="chip" href="#/">رجوع للبحث</a></p>
+      <b>الدوا ده مش موجود عند المصدر</b>
+      <p>ممكن الاسم مكتوب بشكل مختلف، أو الدوا مش مسجّل. جرّب تكتبه زي ما هو على العلبة.</p>
+      <a class="chip" href="#/">رجوع للبحث</a>
     </div>`;
   }
   const offline = error && (error.status === 502 || error.name === 'TypeError');
   return `<div class="empty">
     <b>${offline ? 'مصدر الأسعار مش رادّ دلوقتي' : 'حصلت مشكلة'}</b>
-    <p>${offline ? 'الصفحة اللي بنقرا منها الأسعار مش متاحة للحظة. جرّب تاني بعد شوية — مش بنعرض سعر من عندنا لو المصدر مش رادّ.' : 'جرّب تعمل تحديث للصفحة أو ترجع للبحث.'}</p>
-    <p style="margin-top:10px"><a class="chip" href="#/">رجوع للبحث</a></p>
+    <p>${offline ? 'الصفحة اللي بنقرا منها الأسعار مش متاحة للحظة. جرّب تاني بعد شوية — مش بنعرض سعر من عندنا لو المصدر مش رادّ.' : 'جرّب تحدّث الصفحة أو ترجع للبحث.'}</p>
+    <a class="chip" href="#/">رجوع للبحث</a>
   </div>`;
 }
 
 function notFound(query) {
   return `<div class="empty">
     <b>مفيش نتايج لـ «${esc(query)}»</b>
-    <p>جرّب تكتب الاسم التجاري زي ما هو على العلبة، بالعربي أو بالإنجليزي. لو الدوا جديد أو مش متسجّل، ممكن ميكونش موجود في المصدر.</p>
+    <p>جرّب الاسم التجاري زي ما هو على العلبة، بالعربي أو بالإنجليزي. لو الدوا جديد أو مش متسجّل، ممكن ميكونش موجود عند المصدر.</p>
   </div>`;
 }
 
-function searchBar(value = '') {
-  return `<form class="searchbar" id="search-form" role="search">
+function searchBar(value = '', compact = false) {
+  return `<form class="searchbar${compact ? ' compact' : ''}" id="search-form" role="search">
     <input id="q" name="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
-      placeholder="اكتب اسم الدواء… مثال: panadol أو أوجمنتين" value="${esc(value)}" aria-label="اسم الدواء" />
-    <button type="submit">ابحث</button>
+      placeholder="اسم الدواء… مثال: panadol" value="${esc(value)}" aria-label="اسم الدواء" />
+    <button type="submit">ابحث ${ARROW}</button>
   </form>`;
 }
 
@@ -95,17 +97,25 @@ function wireSearch() {
 
 function renderHome() {
   app.innerHTML = `
-    <section class="hero">
-      <h1>اعرف سعر الدوا،<br />ولاقي <span>بديله الأرخص</span>.</h1>
-      <p>اكتب اسم الدواء، وشوف سعره في مصر، وأرخص بديل بنفس المادة الفعالة ونفس التركيز، ومعاه معلومات الدواء بمصادرها.</p>
+    <section class="hero fade">
+      <span class="eyebrow">أسعار الأدوية في مصر</span>
+      <h1>اعرف سعر الدوا،<br />ولاقي <span class="hl">بديله الأرخص</span>.</h1>
+      <p>اكتب اسم الدواء وتشوف سعره، بتاريخ آخر تحقق من المصدر، وأرخص بديل بنفس المادة الفعالة ونفس التركيز.</p>
     </section>
     ${searchBar()}
     <div class="chips">
       ${['panadol', 'أوجمنتين', 'كونجستال', 'فولتارين', 'زيرتك'].map((item) => `<a class="chip" href="#/s/${encodeURIComponent(item)}">${esc(item)}</a>`).join('')}
     </div>
+
+    <div class="claims">
+      <div class="claim"><span class="n">١</span><span><b>السعر بتاريخه</b><span>كل سعر معاه يوم آخر تحقق من صفحة المصدر. لو مفيش سعر معلن، بنقول كده ومش بنخمّن.</span></span></div>
+      <div class="claim"><span class="n">٢</span><span><b>بديل بنفس التركيز</b><span>بنطابق المادة الفعالة والتركيز والشكل، ونقارن سعر الوحدة مش سعر العلبة.</span></span></div>
+      <div class="claim"><span class="n">٣</span><span><b>معلومات بمصدرها</b><span>الاستخدام والجرعة والتحذيرات من صفحات موثوقة، وكل واحدة معاها لينك مصدرها.</span></span></div>
+    </div>
+
     <div class="note">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
-      <span>دواك مش استشارة طبية. الأسعار بتتغيّر، وكل سعر هنا معاه تاريخ آخر تحقق من المصدر. قبل ما تبدّل دوا، اسأل الدكتور أو الصيدلي.</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 17h.01" /><circle cx="12" cy="12" r="9" /></svg>
+      <span>دواك مش استشارة طبية. قبل ما تبدّل دوا، اسأل الدكتور أو الصيدلي.</span>
     </div>
   `;
   wireSearch();
@@ -113,12 +123,13 @@ function renderHome() {
 
 function renderSearch(query) {
   app.innerHTML = `
-    ${searchBar(query)}
-    <div class="section-title"><h2>نتايج البحث</h2><small id="count"></small></div>
-    <div id="results">${skeletons(5)}</div>
+    <div class="fade">
+      ${searchBar(query, true)}
+      <div class="stitle"><h2>نتايج البحث</h2><small id="count"></small></div>
+      <div id="results">${skeletons(5)}</div>
+    </div>
   `;
   wireSearch();
-  document.getElementById('q').value = query;
 
   getJson(`/api/search?q=${encodeURIComponent(query)}`)
     .then((data) => {
@@ -132,12 +143,14 @@ function renderSearch(query) {
       }
       results.innerHTML = `<div class="list">${items
         .map(
-          (item) => `<a class="drug-card" href="#/d/${esc(item.id)}">
+          (item) => `<a class="row" href="#/d/${esc(item.id)}">
             <span class="body">
               <span class="name">${esc(item.name)}</span>
-              <span class="meta">${esc([item.ingredient, item.company].filter(Boolean).join(' · ') || item.category || '')}</span>
+              <span class="sub">${esc([item.ingredient, item.company].filter(Boolean).join(' · ') || item.category || '')}</span>
             </span>
-            <span class="price">${item.price !== null ? `${money(item.price)}<small>جنيه</small>` : '—'}</span>
+            <span class="side">
+              <span class="price">${item.price !== null ? `${money(item.price)}<small>ج.م</small>` : '—'}</span>
+            </span>
           </a>`
         )
         .join('')}</div>`;
@@ -151,23 +164,24 @@ function altRow(item, currentUnitPrice) {
   let saving = null;
   if (item.sameForm && currentUnitPrice && item.unitPrice) saving = Math.round((1 - item.unitPrice / currentUnitPrice) * 100);
   const isBest = saving !== null && saving > 0;
-  return `<a class="alt${isBest ? ' best' : ''}" href="#/d/${esc(item.id)}">
+  return `<a class="row${isBest ? ' best' : ''}" href="#/d/${esc(item.id)}">
     <span class="body">
       <span class="name">${esc(item.name)}</span>
       <span class="sub">${esc([item.company, item.form].filter(Boolean).join(' · ') || unitLabel(item) || '')}</span>
     </span>
     <span class="side">
-      <span class="p">${item.price !== null ? `${money(item.price)} ج` : '—'}</span>
-      <span class="u">${unitLabel(item) ? esc(unitLabel(item)) : ''}</span>
-      ${saving !== null && saving > 0 ? `<span class="badge-save">توفير ${saving}%</span>` : ''}
+      <span class="price">${item.price !== null ? `${money(item.price)}<small>ج.م</small>` : '—'}</span>
+      ${saving !== null && saving > 0 ? `<span class="badge">توفير ${saving}%</span>` : ''}
     </span>
   </a>`;
 }
 
 function renderDetail(id) {
   app.innerHTML = `
-    <a class="back" href="#/">← رجوع للبحث</a>
-    <div id="detail">${skeletons(3)}</div>
+    <div class="fade">
+      <a class="back" href="#/">← رجوع للبحث</a>
+      <div id="detail">${skeletons(3)}</div>
+    </div>
   `;
 
   getJson(`/api/drug?id=${encodeURIComponent(id)}`)
@@ -179,7 +193,7 @@ function renderDetail(id) {
       const currentUnit = data.currentUnitPrice;
 
       const head = `
-        <section class="detail-head">
+        <section class="dhead">
           <h1>${esc(drug.name)}</h1>
           ${drug.nameEn && drug.nameEn !== drug.name ? `<div class="en">${esc(drug.nameEn)}</div>` : ''}
           <div class="tags">
@@ -188,57 +202,63 @@ function renderDetail(id) {
             ${drug.category ? `<span class="tag">${esc(drug.category)}</span>` : ''}
             ${drug.company ? `<span class="tag">${esc(drug.company)}</span>` : ''}
           </div>
-          <div class="price-block">
-            <div class="price-now">${drug.price !== null ? `${money(drug.price)}<span>جنيه</span>` : 'السعر غير مؤكد'}</div>
-            <div class="price-note">
-              ${drug.priceCheckedAt ? `آخر تحقق للسعر<br /><b>${esc(drug.priceCheckedAt)}</b>` : 'مفيش تاريخ تحقق معلن'}
-              ${data.currentPackLabel ? `<br />${esc(data.currentPackLabel)}${currentUnit ? ` · ${money(currentUnit)} ج/وحدة` : ''}` : ''}
-            </div>
-          </div>
         </section>`;
 
-      const bestBlock =
+      const priceCard =
+        drug.price !== null
+          ? `<div class="price-card">
+              <div class="label">سعر العلبة</div>
+              <div class="amount">${money(drug.price)}<small>ج.م</small></div>
+              <div class="stamp">
+                ${drug.priceCheckedAt ? `آخر تحقق من المصدر: <b>${esc(drug.priceCheckedAt)}</b>` : 'المصدر مش معلن تاريخ تحقق'}
+                ${data.currentPackLabel ? `<br />${esc(data.currentPackLabel)}${currentUnit ? ` · ${money(currentUnit)} ج.م للوحدة` : ''}` : ''}
+              </div>
+            </div>`
+          : `<div class="price-card missing">
+              <div class="label">السعر</div>
+              <div class="amount">السعر غير مؤكد</div>
+              <div class="stamp">صفحة المصدر مش منشورة فيها سعر للدوا ده. مش بنكتب رقم من عندنا.</div>
+            </div>`;
+
+      const saveCard =
         data.saving !== null && data.saving > 0 && data.cheapest
-          ? `<div class="section-title"><h2>أرخص بديل بنفس المادة والتركيز</h2></div>
-             <div class="alt best">
-               <span class="body">
-                 <span class="name">${esc(data.cheapest.name)}</span>
-                 <span class="sub">${esc([data.cheapest.company, data.cheapest.form].filter(Boolean).join(' · ') || unitLabel(data.cheapest) || '')}</span>
-               </span>
-               <span class="side">
-                 <span class="p">${data.cheapest.price !== null ? `${money(data.cheapest.price)} ج` : '—'}</span>
-                 <span class="u">${esc(unitLabel(data.cheapest))}</span>
-                 <span class="badge-save">أوفر ${data.saving}%</span>
-               </span>
-             </div>`
+          ? `<a class="save-card" href="#/d/${esc(data.cheapest.id)}">
+              <span class="txt">
+                <b>أرخص بديل: ${esc(data.cheapest.name)}</b>
+                <span>${data.cheapest.price !== null ? `${money(data.cheapest.price)} ج.م للعلبة` : ''} — نفس المادة والتركيز</span>
+              </span>
+              <span class="pct"><b>${data.saving}%</b><small>توفير</small></span>
+            </a>`
           : '';
 
       const sameForm = alternatives.filter((item) => item.sameForm);
       const otherForm = alternatives.filter((item) => !item.sameForm);
       const altList = alternatives.length
-        ? `${sameForm.length ? `<div class="section-title"><h2>بدائل بنفس المادة والتركيز والشكل</h2><small>${sameForm.length} دوا</small></div>
+        ? `${sameForm.length ? `<div class="stitle"><h2>بدائل بنفس المادة والتركيز</h2><small>${sameForm.length} دوا</small></div>
            <div class="list">${sameForm.map((item) => altRow(item, currentUnit)).join('')}</div>` : ''}
-           ${otherForm.length ? `<div class="section-title"><h2>نفس المادة والتركيز بشكل تاني</h2><small>${otherForm.length} دوا</small></div>
+           ${otherForm.length ? `<div class="stitle"><h2>نفس المادة بشكل تاني</h2><small>${otherForm.length} دوا</small></div>
            <div class="list">${otherForm.map((item) => altRow(item, null)).join('')}</div>
-           <p class="small muted" style="margin:10px 2px 0;line-height:1.7">دي أشكال مختلفة (لبوس/كبسولات/شراب) — مش بديل مباشر عن الشكل اللي بتاخده، فمفيش نسبة توفير هنا. اسأل الصيدلي أو الدكتور قبل أي تبديل.</p>` : ''}
-           <p class="small muted" style="margin:10px 2px 0;line-height:1.7">الترتيب بأرخص سعر للوحدة (القرص/اللبوس) عشان المقارنة تبقى عادلة مهما كان حجم العلبة. تاريخ آخر تحقق لكل بديل، والمادة الفعالة المتسجّلة له، موجودين على صفحته عند المصدر — افتح البديل تشوفهم قبل أي قرار. ${SOURCE_LINK('مصدر البدائل', data.alternatives.source && data.alternatives.source.url)}</p>`
-        : `<div class="section-title"><h2>بدائل بنفس المادة الفعالة والتركيز</h2></div>
-           <div class="empty"><b>مفيش بدائل متسجّلة بنفس التركيز</b><p>المصدر مفيهوش دوا تاني بنفس المادة الفعالة والتركيز ده. اسأل الصيدلي عن بديل مناسب.</p></div>`;
+           <p class="small muted" style="margin:10px 2px 0;line-height:1.8">دي أشكال مختلفة (لبوس/كبسولات/شراب)، مش بديل مباشر عن الشكل اللي بتاخده، فمفيش نسبة توفير هنا. اسأل الصيدلي قبل أي تبديل.</p>` : ''}
+           <p class="small muted" style="margin:10px 2px 0;line-height:1.8">الترتيب بأرخص سعر للوحدة (القرص/اللبوس) عشان المقارنة تبقى عادلة مهما كان حجم العلبة. ${SOURCE_LINK('مصدر البدائل', data.alternatives.source && data.alternatives.source.url)}</p>`
+        : `<div class="stitle"><h2>بدائل بنفس المادة والتركيز</h2></div>
+           <div class="empty"><b>مفيش بدائل مسجّلة بنفس التركيز</b><p>المصدر مفيهوش دوا تاني بنفس المادة الفعالة والتركيز ده. اسأل الصيدلي عن بديل مناسب.</p></div>`;
 
       const infoBlock = info
-        ? `<div class="section-title"><h2>معلومات الدواء</h2><small>مراجعة ${esc(info.checkedOn)}</small></div>
-           <div class="info-card"><h3>بيتستخدم في إيه؟</h3><p>${esc(info.use)}</p></div>
-           <div class="info-card"><h3>الجرعة المعتادة</h3><p>${esc(info.dose)}</p></div>
-           <div class="info-card"><h3>أهم التحذيرات</h3><ul>${info.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
-             ${SOURCE_LINK(info.source.label, info.source.url)}
+        ? `<div class="stitle"><h2>معلومات الدواء</h2><small>مراجعة ${esc(info.checkedOn)}</small></div>
+           <div class="info-grid">
+             <div class="card info-card"><h3>بيتستخدم في إيه</h3><p>${esc(info.use)}</p></div>
+             <div class="card info-card"><h3>الجرعة المعتادة</h3><p>${esc(info.dose)}</p></div>
+             <div class="card info-card"><h3>أهم التحذيرات</h3><ul>${info.warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+               ${SOURCE_LINK(info.source.label, info.source.url)}
+             </div>
            </div>`
-        : `<div class="section-title"><h2>معلومات الدواء</h2></div>
-           ${summary && summary.intro ? `<div class="info-card"><h3>المادة الفعالة: ${esc(drug.ingredient)}</h3><p>${esc(summary.intro)}</p>${SOURCE_LINK('صفحة المادة الفعالة', summary.sourceUrl)}</div>` : ''}
+        : `<div class="stitle"><h2>معلومات الدواء</h2></div>
+           ${summary && summary.intro ? `<div class="card info-card"><h3>المادة الفعالة: ${esc(drug.ingredient)}</h3><p>${esc(summary.intro)}</p>${SOURCE_LINK('صفحة المادة الفعالة', summary.sourceUrl)}</div>` : ''}
            <div class="warn" style="margin-top:10px">الجرعة والتحذيرات للدوا ده مش متحققة عندنا لسه، فمش بنكتبها من دماغنا. اسأل الصيدلي أو الدكتور، واقرا النشرة اللي جوه العلبة.</div>`;
 
       const facts = `
-        <div class="section-title"><h2>بيانات الدواء</h2></div>
-        <div class="info-card">
+        <div class="stitle"><h2>بيانات الدوا</h2></div>
+        <div class="card info-card">
           <dl class="kv">
             ${drug.ingredient ? `<dt>المادة الفعالة</dt><dd>${esc(drug.ingredient)} ${esc(drug.strength || '')}</dd>` : ''}
             ${drug.form ? `<dt>الشكل</dt><dd>${esc(drug.form)}</dd>` : ''}
@@ -247,17 +267,20 @@ function renderDetail(id) {
             ${drug.dataUpdatedAt ? `<dt>آخر تحديث للبيانات</dt><dd>${esc(drug.dataUpdatedAt)}</dd>` : ''}
             ${drug.priceCheckedAt ? `<dt>آخر تحقق من السعر</dt><dd>${esc(drug.priceCheckedAt)}</dd>` : ''}
           </dl>
-          ${SOURCE_LINK('صفحة الدواء عند المصدر', drug.sourceUrl)}
+          ${SOURCE_LINK('صفحة الدوا عند المصدر', drug.sourceUrl)}
         </div>`;
 
       document.getElementById('detail').innerHTML = `
         ${head}
-        ${bestBlock}
+        <div class="detail-top">
+          ${priceCard}
+          ${saveCard}
+        </div>
         ${altList}
         ${infoBlock}
-        <div class="warn" style="margin-top:18px">دواك مش استشارة طبية. المعلومات هنا للتوعية بس، والسعر ممكن يتغيّر في أي وقت. اسأل الدكتور أو الصيدلي قبل ما تبدأ أو تبدّل أي دوا.</div>
+        <div class="warn">دواك مش استشارة طبية. المعلومات للتوعية بس، والسعر ممكن يتغيّر في أي وقت. اسأل الدكتور أو الصيدلي قبل ما تبدأ أو تبدّل أي دوا.</div>
         ${facts}
-        <p class="small muted" style="margin:14px 2px 0;line-height:1.7">الأسعار والبيانات مقروءة دلوقتي من ${esc((data.priceSource && data.priceSource.name) || 'المصدر')} — تاريخ آخر تحقق للسعر عند المصدر: ${esc(drug.priceCheckedAt || 'غير معلن')}.</p>
+        <p class="small muted" style="margin:14px 2px 0;line-height:1.8">الأسعار والبيانات مقروءة دلوقتي من ${esc((data.priceSource && data.priceSource.name) || 'المصدر')} — تاريخ آخر تحقق للسعر عند المصدر: ${esc(drug.priceCheckedAt || 'غير معلن')}.</p>
       `;
       document.title = `${drug.name} — سعره وبدائله | دواك`;
     })
@@ -268,27 +291,30 @@ function renderDetail(id) {
 
 function renderAbout() {
   app.innerHTML = `
-    <a class="back" href="#/">← رجوع</a>
-    <h1 style="font-size:22px;margin:0 0 10px">إزاي بنجيب الأسعار؟</h1>
-    <div class="info-card">
-      <h3>مصدر الأسعار</h3>
-      <p>هيئة الدواء المصرية مش بتنشر أرقام أسعار على موقعها؛ اللي بتعرضه هو بيانات التسجيل وحالة السعر. عشان كده الأسعار هنا متجمّعة من <a href="https://egyptdwa.com" target="_blank" rel="noopener" style="color:#9fe8cd">إيجيبت دواء</a>، وكل سعر معاه تاريخ آخر تحقق من صفحة الدواء نفسها، وبيظهر تحت السعر في كل صفحة.</p>
+    <div class="fade">
+      <a class="back" href="#/">← رجوع</a>
+      <div class="dhead"><h1>مصادرنا</h1></div>
+      <div class="stitle"><h2>الأسعار</h2></div>
+      <div class="card info-card">
+        <h3>من فين السعر</h3>
+        <p>هيئة الدواء المصرية مش بتنشر أرقام أسعار على موقعها؛ اللي بتعرضه بيانات التسجيل وحالة السعر. عشان كده الأسعار هنا متجمّعة من <a href="https://egyptdwa.com" target="_blank" rel="noopener" style="color:#0c5c46">إيجيبت دواء</a>، وكل سعر معاه تاريخ آخر تحقق من صفحة الدوا نفسها، وبيظهر تحت السعر في كل صفحة.</p>
+      </div>
+      <div class="card info-card">
+        <h3>لو السعر مش مؤكد</h3>
+        <p>لو الصفحة مش منشورة فيها سعر، بنكتب «السعر غير مؤكد» بدل ما نخمّن رقم.</p>
+      </div>
+      <div class="card info-card">
+        <h3>البدائل</h3>
+        <p>البدائل من نفس المصدر، مطابقة في المادة الفعالة والتركيز، ومرتّبة بأرخص سعر للوحدة مش بسعر العلبة، عشان المقارنة تبقى عادلة.</p>
+      </div>
+      <div class="card info-card">
+        <h3>معلومات الدواء</h3>
+        <p>الاستخدام من ملخص المادة الفعالة عند نفس المصدر. الجرعة والتحذيرات بس للمواد اللي راجعناها من صفحة موثوقة (NHS)، وكل واحدة معاها لينك مصدرها. أي دوا لسه مراجعناهوش، بنقول إننا مش متحققين منه بدل ما نألّف.</p>
+      </div>
+      <div class="warn">دواك مش بديل عن الدكتور أو الصيدلي، ومش بيقولك توقف دوا أو تبدّله.</div>
     </div>
-    <div class="info-card">
-      <h3>لو السعر مش مؤكد</h3>
-      <p>لو الصفحة مش منشورة فيها سعر، بنكتب «السعر غير مؤكد» بدل ما نخمّن رقم.</p>
-    </div>
-    <div class="info-card">
-      <h3>البدائل</h3>
-      <p>البدائل بتيجي من نفس المصدر، ومطابقة في المادة الفعالة والتركيز، ومرتّبة بأرخص سعر للوحدة مش بسعر العلبة، عشان المقارنة تبقى عادلة.</p>
-    </div>
-    <div class="info-card">
-      <h3>معلومات الدواء</h3>
-      <p>الاستخدام بيتكتب من ملخص المادة الفعالة عند نفس المصدر. الجرعة والتحذيرات بتتكتب بس للمواد اللي راجعناها من صفحة موثوقة (NHS)، وكل واحدة معاها لينك مصدرها. أي دوا لسه مراجعناهوش، بنقول إننا مش متحققين منه بدل ما نألّف.</p>
-    </div>
-    <div class="warn" style="margin-top:14px">دواك مش بديل عن الدكتور أو الصيدلي، ومش بيقولك توقف دوا أو تبدّله.</div>
   `;
-  document.title = 'إزاي بنجيب الأسعار؟ | دواك';
+  document.title = 'مصادرنا | دواك';
 }
 
 function route() {
@@ -296,7 +322,7 @@ function route() {
   const parts = hash.split('/').filter(Boolean);
 
   if (!parts.length) {
-    document.title = 'دواك — قارن سعر الدواء واعرف بدائله الأرخص';
+    document.title = 'دواك — اعرف سعر الدوا وبديله الأرخص';
     renderHome();
     return;
   }

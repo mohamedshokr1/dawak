@@ -49,6 +49,11 @@ def main():
     print("account", user["login"], user["id"], "->", author["email"])
 
     try:
+        call("GET", f"/repos/{REPO}")
+        print("repo exists")
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            raise
         call("POST", "/user/repos", {
             "name": REPO.split("/")[1],
             "private": False,
@@ -57,10 +62,6 @@ def main():
             "has_wiki": False,
         })
         print("created repo")
-    except urllib.error.HTTPError as err:
-        if err.code != 422:
-            raise
-        print("repo already exists")
 
     try:
         head = call("GET", f"/repos/{REPO}/git/ref/heads/main")["object"]["sha"]

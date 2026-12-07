@@ -3,37 +3,43 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#070c0b" />
-<title>دواك — قارن سعر الدواء واعرف بدائله الأرخص</title>
-<meta name="description" content="دوّن اسم الدواء، وشوف سعره في مصر، وأرخص بديل بنفس المادة الفعالة ونفس التركيز، ومعاه معلومات الدواء بمصادرها." />
+<meta name="theme-color" content="#F7F4EC" />
+<title>دواك — اعرف سعر الدوا وبديله الأرخص</title>
+<meta name="description" content="اكتب اسم الدواء، شوف سعره في مصر بتاريخ آخر تحقق من المصدر، وأرخص بديل بنفس المادة الفعالة ونفس التركيز." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/styles.css?v=7" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23070c0b'/%3E%3Cpath d='M11 21l10-10M9.5 14.5l8-8a4 4 0 016 6l-8 8a4 4 0 01-6-6z' stroke='%232ee6a6' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/styles.css?v=9" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230C5C46'/%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='9' y='12.4' width='14' height='7.2' rx='3.6' fill='%23F7F4EC'/%3E%3Cpath d='M16 12.4v7.2' stroke='%230C5C46' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E" />
 </head>
 <body>
-  <div class="glow" aria-hidden="true"></div>
   <header class="topbar">
-    <a class="brand" href="#/" aria-label="دواك — الصفحة الرئيسية">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="26" height="26"><path d="M11 21l10-10M9.5 14.5l8-8a4 4 0 016 6l-8 8a4 4 0 01-6-6z" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
-      </span>
-      <span class="brand-text">
-        <b>دواك</b>
-        <small>قارن السعر قبل ما تشتري</small>
-      </span>
-    </a>
-    <a class="topbar-link" href="#/about">إزاي بنجيب الأسعار؟</a>
+    <div class="wrap topbar-in">
+      <a class="brand" href="#/" aria-label="دواك — الصفحة الرئيسية">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30">
+            <rect width="32" height="32" rx="9" fill="currentColor" />
+            <g transform="rotate(-45 16 16)">
+              <rect x="9" y="12.4" width="14" height="7.2" rx="3.6" fill="#F7F4EC" />
+              <path d="M16 12.4v7.2" stroke="currentColor" stroke-width="1.6" />
+            </g>
+          </svg>
+        </span>
+        <span class="brand-text"><b>دواك</b></span>
+      </a>
+      <a class="topbar-link" href="#/about">مصادرنا</a>
+    </div>
   </header>
 
-  <main id="app" aria-live="polite"></main>
+  <main id="app" class="wrap" aria-live="polite"></main>
 
   <footer class="footer">
-    <p>دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش بديل عن الدكتور أو الصيدلي.</p>
-    <p class="muted">الأسعار من <a href="https://egyptdwa.com" target="_blank" rel="noopener">إيجيبت دواء</a> — كل سعر معاه تاريخ آخر تحقق من الصفحة نفسها.</p>
+    <div class="wrap">
+      <p>دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش بديل عن الدكتور أو الصيدلي.</p>
+      <p class="muted">الأسعار من <a href="https://egyptdwa.com" target="_blank" rel="noopener">إيجيبت دواء</a>، وكل سعر معاه تاريخ آخر تحقق من الصفحة نفسها.</p>
+    </div>
   </footer>
 
-  <script type="module" src="/app.js?v=7"></script>
+  <script type="module" src="/app.js?v=9"></script>
 </body>
 </html>

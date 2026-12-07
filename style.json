@@ -1,0 +1,44 @@
+{
+  "name": "Dawak design system",
+  "derived_from": [
+    { "site": "https://wise.com/gb/currency-converter/", "learned": "one huge bold headline on a flat colour field, the number is the hero inside a white card, huge tabular numerals, one bright accent (lime) for the action" },
+    { "site": "https://capsule.com/", "learned": "calm flat colour blocks, warm off-white section under a deep colour, very few borders, solid rectangle CTA with a small letterspaced label, plain generous whitespace" },
+    { "site": "https://www.careem.com/ar/", "learned": "RTL mobile: sticky top bar, pill chips, big centred brand, bottom sheet card with one filled + one outline button, 20px radii" }
+  ],
+  "principles": [
+    "flat surfaces, no glass, no glow, no gradients except one marker highlight",
+    "the price is the biggest thing on the page",
+    "one accent colour used sparingly, everything else paper and ink",
+    "Arabic RTL, mobile first, big tap targets, no text under 12px"
+  ],
+  "color": {
+    "paper": "#F7F4EC",
+    "card": "#FFFFFF",
+    "ink": "#0F231C",
+    "ink2": "#5C6B64",
+    "line": "#E4DFD2",
+    "green": "#0C5C46",
+    "greenDeep": "#083A2C",
+    "lime": "#D9F27C",
+    "limeSoft": "#F2F8D9",
+    "coral": "#C8452A"
+  },
+  "type": {
+    "family": "IBM Plex Sans Arabic",
+    "weights": [400, 500, 600, 700],
+    "scale": { "hero": "clamp(33px, 9.4vw, 52px)", "h1": "clamp(28px, 7.6vw, 40px)", "price": "clamp(50px, 15.5vw, 76px)", "body": "15px", "meta": "12.5px" },
+    "tracking": { "display": "-0.025em", "price": "-0.04em" },
+    "numerals": "tabular-nums on every price and percent"
+  },
+  "space": { "page": "18px mobile / 28px desktop", "section": "30px", "card": "18px 20px", "hero": "26px 24px" },
+  "radius": { "xl": "26px", "lg": "20px", "md": "14px", "pill": "999px" },
+  "shadow": "0 1px 2px rgba(15,35,28,.04), 0 18px 34px -26px rgba(15,35,28,.5)",
+  "components": {
+    "topbar": "sticky, paper background, 1px line under, brand right, one pill link left",
+    "search": "white field, 1.5px ink border, 20px radius, 52px tall, solid green button",
+    "priceHero": "deep green card, lime small label, giant white number, hairline separator, check date under",
+    "saving": "lime card, saving percent as a big number",
+    "list": "one white card, hairline dividers between rows, price right aligned, lime badge for saving",
+    "info": "white cards, small letterspaced green heading, 15px body at 1.9 line height"
+  }
+}
