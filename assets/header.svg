@@ -26,10 +26,10 @@
     </g>
 
     <!-- animated capsule travelling across a hairline -->
-    <line x1="420" y1="214" x2="1130" y2="214" stroke="#D9F27C" stroke-width="1.5" stroke-dasharray="6 10" opacity="0.45" />
+    <line x1="420" y1="252" x2="1130" y2="252" stroke="#D9F27C" stroke-width="1.5" stroke-dasharray="6 10" opacity="0.45" />
     <g>
-      <animateTransform attributeName="transform" type="translate" values="-120 0; 900 0; 900 0" dur="7s" repeatCount="indefinite" keyTimes="0;0.72;1" calcMode="spline" keySplines="0.3 0 0.2 1;0 0 1 1" />
-      <g transform="translate(420 190)">
+      <animateTransform attributeName="transform" type="translate" values="0 0; 700 0; 700 0" dur="7s" repeatCount="indefinite" keyTimes="0;0.72;1" calcMode="spline" keySplines="0.3 0 0.2 1;0 0 1 1" />
+      <g transform="translate(420 228)">
         <g transform="rotate(-30 34 24)">
           <rect x="0" y="0" width="68" height="48" rx="24" fill="#D9F27C" />
           <path d="M34 0v48" stroke="#0C5C46" stroke-width="3" />
@@ -44,17 +44,5 @@
       <text x="0" y="92" font-family="'IBM Plex Sans Arabic','Segoe UI',sans-serif" font-size="22" font-weight="400" fill="#D9F27C">اعرف سعر الدوا، وبديله الأرخص.</text>
     </g>
 
-    <!-- baseline dots, subtle motion -->
-    <g fill="#D9F27C" opacity="0.5">
-      <circle cx="640" cy="252" r="4">
-        <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" begin="0s" repeatCount="indefinite" />
-      </circle>
-      <circle cx="676" cy="252" r="4">
-        <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" begin="0.6s" repeatCount="indefinite" />
-      </circle>
-      <circle cx="712" cy="252" r="4">
-        <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" begin="1.2s" repeatCount="indefinite" />
-      </circle>
-    </g>
   </g>
 </svg>
