@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://dawak.fkdc60.workers.dev/"><img src="docs/desktop.png" alt="Dawak on desktop" width="640"></a>
+  <a href="https://dawak.fkdc60.workers.dev/"><img src="docs/desktop.jpg" alt="Dawak on desktop" width="640"></a>
   &nbsp;&nbsp;
   <a href="https://dawak.fkdc60.workers.dev/"><img src="docs/mobile.png" alt="Dawak on mobile" width="188"></a>
 </p>
