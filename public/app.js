@@ -342,6 +342,7 @@ function renderDetail(id) {
         ${altList}
         ${infoBlock}
         <div class="warn">دواك مش استشارة طبية. المعلومات للتوعية بس، والسعر ممكن يتغيّر في أي وقت. الموقع مش بيفحص تعارضات الدوا مع أدوية تانية، ولا جرعات الأطفال والحمل والكلى والكبد. اسأل الدكتور أو الصيدلي قبل ما تبدأ أو تبدّل أي دوا.</div>
+        <p class="small muted reportlink">البيانات دي متقراة من صفحة المصدر، ولو فيها غلط (سعر، مادة فعالة، اسم) قولنا: <a href="${reportUrl(data.drug)}" target="_blank" rel="noopener">بلّغ عن غلط في البيانات</a>. اللينك بيفتح بلاغ على GitHub وفيه اسم الدوا والرابط جاهزين.</p>
         ${facts}
         <p class="small muted listnote" style="margin-top:14px">الأسعار والبيانات مقروءة دلوقتي من ${esc((data.priceSource && data.priceSource.name) || 'المصدر')} — تاريخ آخر تحقق للسعر عند المصدر: ${esc(drug.priceCheckedAt || 'غير معلن')}، وإحنا قريناها ${esc(data.readAt || '')}.</p>
       `;
@@ -382,6 +383,18 @@ function renderAbout() {
     </div>
   `;
   document.title = 'مصادرنا | دواك';
+}
+
+// The simplest report route that works without a server or a login: a GitHub
+// issue form on the repo, pre-filled with the medicine and the page it came from.
+function reportUrl(drug) {
+  const name = (drug && drug.name) || '';
+  const id = (drug && drug.id) || '';
+  const title = `خطأ في بيانات: ${name} (${id})`;
+  const body = `الدوا: ${name}\nالـid: ${id}\nالرابط: ${location.href}\n\nإيه الغلط؟\n`;
+  return 'https://github.com/mohamedshokr1/dawak/issues/new?labels=data'
+    + '&title=' + encodeURIComponent(title)
+    + '&body=' + encodeURIComponent(body);
 }
 
 function route() {
