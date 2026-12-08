@@ -17,5 +17,6 @@ curl -sS --max-time 90 -X PUT \
   -F "info.js=@dist/info.js;type=application/javascript+module" \
   -F "swap.js=@dist/swap.js;type=application/javascript+module" \
   -F "assets.js=@dist/assets.js;type=application/javascript+module" \
+  -F "fonts.js=@dist/fonts.js;type=application/javascript+module" \
   -o dist/deploy.json -w 'deploy=%{http_code}\n'
 head -c 400 dist/deploy.json; echo

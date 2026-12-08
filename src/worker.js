@@ -1,4 +1,5 @@
 import { ASSETS } from './assets.js';
+import { FONTS } from './fonts.js';
 import { search, drug, alternativesFor, ingredientSummary, priceDates, SOURCE } from './egyptdwa.js';
 import { lookupInfo } from './info.js';
 import { buildSwap, describe } from './swap.js';
@@ -9,6 +10,27 @@ const CACHE_SECONDS = 60 * 60 * 6;
 // older parsing after a fix ships.
 const CACHE_VERSION = '2';
 const DATE_LIST_LIMIT = 20;
+
+// Local font files, served from the worker so the page needs no CDN.
+const FONT_BYTES = new Map();
+function fontResponse(name) {
+  const encoded = FONTS[name];
+  if (!encoded) return null;
+  let bytes = FONT_BYTES.get(name);
+  if (!bytes) {
+    const binary = atob(encoded);
+    bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    FONT_BYTES.set(name, bytes);
+  }
+  return new Response(bytes, {
+    headers: {
+      'content-type': 'font/woff2',
+      'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
+    },
+  });
+}
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -258,6 +280,11 @@ export default {
     }
 
     try {
+      if (path.startsWith('/f/')) {
+        const font = fontResponse(path.slice(3));
+        if (font) return font;
+        return text('not_found', 404);
+      }
       if (path === '/api/search') return await handleSearch(url, ctx);
       if (path === '/api/drug') return await handleDrug(url, ctx);
       if (path === '/api/health') {

@@ -3,49 +3,64 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#F7F4EC" />
+<meta name="theme-color" content="#08090a" />
 <title>دواك — اعرف سعر الدوا وبديله الأرخص</title>
 <meta name="description" content="اكتب اسم الدواء، شوف سعره في مصر بتاريخ آخر تحقق من المصدر، وأرخص بديل بنفس المادة الفعالة ونفس التركيز." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/styles.css?v=15" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230C5C46'/%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='9' y='12.4' width='14' height='7.2' rx='3.6' fill='%23F7F4EC'/%3E%3Cpath d='M16 12.4v7.2' stroke='%230C5C46' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/css/fonts.css?v=16" />
+<link rel="stylesheet" href="/css/tokens.css?v=16" />
+<link rel="stylesheet" href="/css/base.css?v=16" />
+<link rel="stylesheet" href="/css/components.css?v=16" />
+<link rel="stylesheet" href="/styles.css?v=16" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090a'/%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='9' y='12.4' width='14' height='7.2' rx='3.6' fill='%238b95ff'/%3E%3Cpath d='M16 12.4v7.2' stroke='%2308090a' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-in">
-      <a class="brand" href="#/" aria-label="دواك — الصفحة الرئيسية">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="30" height="30">
-            <rect width="32" height="32" rx="9" fill="currentColor" />
-            <g transform="rotate(-45 16 16)">
-              <rect x="9" y="12.4" width="14" height="7.2" rx="3.6" fill="#F7F4EC" />
-              <path d="M16 12.4v7.2" stroke="currentColor" stroke-width="1.6" />
-            </g>
-          </svg>
-        </span>
-        <span class="brand-text"><b>دواك</b></span>
-      </a>
-      <a class="topbar-link" href="#/about">مصادرنا</a>
-    </div>
-  </header>
 
-  <main id="app" class="wrap" aria-live="polite"></main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M6.5 17v-4M12 17V9M17.5 17V5.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M13.5 3.6V8h4.4M9 12h6M9 15.5h4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4"/><path d="M12 8.6v6.8"/></symbol>
+</svg>
 
-  <div class="wrap disclaimer">
-    <p>دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش بديل عن الدكتور أو الصيدلي.</p>
-    <p class="muted">الأسعار من <a href="https://egyptdwa.com" target="_blank" rel="noopener">إيجيبت دواء</a>، وكل سعر معاه تاريخ آخر تحقق من الصفحة نفسها.</p>
+<header class="hdr">
+  <div class="wrap bar">
+    <a class="lockup" href="#/">
+      <span class="mark"><svg viewBox="0 0 24 24"><use href="#i-pill"/></svg></span>
+      <span><span class="wordmark">دواك</span><span class="tagline">أسعار الأدوية وبدائلها</span></span>
+    </a>
+    <nav class="nav">
+      <a class="on" href="#/">البحث</a>
+      <a href="#/about">مصادرنا</a>
+    </nav>
+    <span class="meta-label">EGYPT · EGP</span>
   </div>
+</header>
 
-  <footer class="footer">
-    <div class="wrap footer-in">
-      <span class="footer-name">Mohamed Shokr</span>
-      <a class="footer-link" href="https://github.com/mohamedshokr1" target="_blank" rel="noopener">github.com/mohamedshokr1</a>
+<main id="app" class="wrap" aria-live="polite"></main>
+
+<div class="wrap">
+  <div class="provenance page-foot">
+    <p>دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش بديل عن الدكتور أو الصيدلي.</p>
+    <p>الأسعار من <a href="https://egyptdwa.com" target="_blank" rel="noopener">إيجيبت دواء</a>، وكل سعر معاه تاريخ آخر تحقق من الصفحة نفسها.</p>
+  </div>
+</div>
+
+<footer class="ftr">
+  <div class="wrap foot-in">
+    <div class="foot-row">
+      <span class="foot-name">دواك</span>
+      <a class="gh" href="https://github.com/mohamedshokr1" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><use href="#i-gh"/></svg></a>
     </div>
-    <p class="copyright">© 2026 Mohamed Shokr. All rights reserved.</p>
-  </footer>
+    <div class="copy" dir="ltr">© 2026 Mohamed Shokr. All rights reserved.</div>
+  </div>
+</footer>
 
-  <script type="module" src="/app.js?v=15"></script>
+<script src="/js/school.js" defer></script>
+<script type="module" src="/app.js?v=16"></script>
 </body>
 </html>
