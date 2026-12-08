@@ -290,7 +290,7 @@ function renderDetail(id) {
         <section class="dt">
           <div class="dt-top">
             <div>
-              <h1>${esc(drug.name)}</h1>
+              <h1 dir="auto">${esc(drug.name)}</h1>
               ${drug.nameEn && drug.nameEn !== drug.name ? `<div class="en">${esc(drug.nameEn)}</div>` : ''}
               <div class="tags">
                 ${drug.form ? `<span class="tag">${esc(drug.form)}</span>` : ''}
