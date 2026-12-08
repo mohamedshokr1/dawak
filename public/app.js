@@ -233,6 +233,7 @@ function renderDetail(id) {
       const releaseMismatch = groups.releaseMismatch || [];
       const releaseUnclear = groups.releaseUnclear || [];
       const otherForm = groups.otherForm || [];
+      const dupes = groups.duplicates || [];
       const alternativesTotal = groups.total || 0;
       const info = data.info;
       const summary = data.ingredientSummary;
@@ -337,9 +338,10 @@ function renderDetail(id) {
           ${saveCard}
         </div>
         ${swapBlock(data.swap, data.combination)}
+        ${dupes.length ? `<p class="small muted listnote">المصدر عنده سجل تاني لنفس المنتج بسعر مختلف: ${dupes.map((d) => `${d.price !== null ? `${money(d.price)} ج.م` : 'من غير سعر'}${d.checkedAt ? ` (آخر تحقق ${esc(d.checkedAt)})` : ''}`).join(' · ')}. بنعرض سجل واحد للدوا ومش بنعتبر السجل التاني بديل.</p>` : ''}
         ${altList}
         ${infoBlock}
-        <div class="warn">دواك مش استشارة طبية. المعلومات للتوعية بس، والسعر ممكن يتغيّر في أي وقت. اسأل الدكتور أو الصيدلي قبل ما تبدأ أو تبدّل أي دوا.</div>
+        <div class="warn">دواك مش استشارة طبية. المعلومات للتوعية بس، والسعر ممكن يتغيّر في أي وقت. الموقع مش بيفحص تعارضات الدوا مع أدوية تانية، ولا جرعات الأطفال والحمل والكلى والكبد. اسأل الدكتور أو الصيدلي قبل ما تبدأ أو تبدّل أي دوا.</div>
         ${facts}
         <p class="small muted listnote" style="margin-top:14px">الأسعار والبيانات مقروءة دلوقتي من ${esc((data.priceSource && data.priceSource.name) || 'المصدر')} — تاريخ آخر تحقق للسعر عند المصدر: ${esc(drug.priceCheckedAt || 'غير معلن')}، وإحنا قريناها ${esc(data.readAt || '')}.</p>
       `;

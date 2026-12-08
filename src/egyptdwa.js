@@ -2,7 +2,7 @@
 // Nothing here invents a value: every field comes from the page it is read from,
 // and pages that do not carry a field leave it empty.
 
-import { clean, decodeEntities, parseNumber, parsePrice, parseStrength, parsePack, parseForm, strengthKey, packLabel } from './util.js';
+import { clean, decodeEntities, parseNumber, parsePrice, parseStrength, parsePack, parseForm, strengthKey, packLabel, stripPlaceholders, productKey } from './util.js';
 
 const BASE = 'https://egyptdwa.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
@@ -47,8 +47,8 @@ function cardBlocks(html) {
 }
 
 function parseCard(block) {
-  const nameAr = clean((block.html.match(/<span class="drug-card-name[^"]*">([\s\S]*?)<\/span>/) || [])[1] || '');
-  const nameEn = clean((block.html.match(/<bdi class="drug-card-en[^"]*"[^>]*>([\s\S]*?)<\/bdi>/) || [])[1] || '');
+  const nameAr = stripPlaceholders(clean((block.html.match(/<span class="drug-card-name[^"]*">([\s\S]*?)<\/span>/) || [])[1] || ''));
+  const nameEn = stripPlaceholders(clean((block.html.match(/<bdi class="drug-card-en[^"]*"[^>]*>([\s\S]*?)<\/bdi>/) || [])[1] || ''));
   const category = clean((block.html.match(/drug-card-cat[^>]*>(?:<i[^>]*><\/i>)?([\s\S]*?)<\/small>/) || [])[1] || '');
   const meta = clean((block.html.match(/<small class="text-body-secondary d-block text-truncate">([\s\S]*?)<\/small>/) || [])[1] || '');
   const priceText = clean((block.html.match(/<b class="text-nowrap">([\s\S]*?)<\/b>/) || [])[1] || '');
@@ -120,14 +120,23 @@ export async function drug(id) {
   const html = await fetchPage(`/m/${encodeURIComponent(id)}`);
   const rows = tableRows(html);
   const ingredientCell = rows['المادة الفعالة'] || '';
-  const ingredientAr = clean((ingredientCell.match(/<a [^>]*>([\s\S]*?)<\/a>/) || [])[1] || ingredientCell);
-  const strength = clean(ingredientCell.replace(/<a [^>]*>[\s\S]*?<\/a>/, ''));
+  const ingredientText = clean(ingredientCell);
+  const firstLink = clean((ingredientCell.match(/<a [^>]*>([\s\S]*?)<\/a>/) || [])[1] || '');
+  // A combination product lists every substance in one cell ("A + B + C"). That
+  // cell carries no strength, and whatever follows the first link is the rest of
+  // the substance list, not a concentration — so it is kept as the ingredient
+  // and never shown in the strength field.
+  const combinationCell = ingredientText.includes('+');
+  const ingredientAr = combinationCell ? ingredientText : firstLink || ingredientText;
+  const strengthCell = combinationCell ? '' : clean(ingredientCell.replace(/<a [^>]*>[\s\S]*?<\/a>/, ''));
+  // Only a cell that prints a strength counts as one.
+  const strength = parseStrength(strengthCell) ? strengthCell : '';
   const slug = (html.match(/href="\/ingredient\/([a-z0-9-]+)"/) || [])[1] || '';
   const priceText = clean(rows['السعر الحالي'] || '');
-  const title = clean((html.match(/<title>سعر ([\s\S]*?)<\/title>/) || [])[1] || '');
+  const title = stripPlaceholders(clean((html.match(/<title>سعر ([\s\S]*?)<\/title>/) || [])[1] || ''));
   const image = (html.match(/\/uploads\/drugs\/[^"]+?\.(?:jpg|jpeg|png|webp)/) || [])[0] || '';
-  const nameAr = clean(rows['الاسم العربي'] || '') || title;
-  const nameEn = clean(rows['الاسم الإنجليزي'] || '') || title;
+  const nameAr = stripPlaceholders(clean(rows['الاسم العربي'] || '')) || title;
+  const nameEn = stripPlaceholders(clean(rows['الاسم الإنجليزي'] || '')) || title;
   const alternatives = parseAlternatives(html);
   // Some pages leave the strength cell empty; the product name still carries it.
   const parsedStrength = parseStrength(strength) || parseStrength(nameAr) || parseStrength(nameEn);
@@ -180,6 +189,29 @@ export async function priceDates(ids, { limit = 10 } = {}) {
 // The ingredient page groups every product that shares an active ingredient by
 // strength. We use the group that matches this product's strength, which is the
 // "same active ingredient and same strength" list the app promises.
+// The source lists one product twice, under two spellings and sometimes at two
+// prices, and the two records do not always sit in the same ingredient list. The
+// search index does hold both, so it is asked for the product's own name.
+async function sameProductRecords(record, currentKey, seenIds) {
+  const query = (record.nameEn || record.name || '').trim();
+  if (!query || !currentKey) return [];
+  let cards = [];
+  try {
+    const result = await search(query);
+    cards = result.items || [];
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const card of cards) {
+    if (!card || !card.id || seenIds.has(card.id)) continue;
+    if (productKey(card) !== currentKey) continue;
+    seenIds.add(card.id);
+    out.push({ id: card.id, name: card.name, price: card.price });
+  }
+  return out;
+}
+
 export async function alternativesFor(drugRecord) {
   if (!drugRecord.ingredientSlug) return { items: [], sourceUrl: '' };
   const html = await fetchPage(`/ingredient/${drugRecord.ingredientSlug}`);
@@ -208,30 +240,52 @@ export async function alternativesFor(drugRecord) {
   }
 
   const base = group ? group.items : drugRecord.alternatives;
-  const items = base
-    .filter((item) => item.id !== drugRecord.id)
-    .map((item) => {
-      const pack = parsePack(item.name);
-      return {
-        id: item.id,
-        name: item.name,
-        company: item.company || '',
-        price: item.price,
-        unitPrice: pack && item.price ? Math.round((item.price / pack.count) * 100) / 100 : null,
-        unitLabel: packLabel(pack),
-        form: parseForm(item.name),
-      };
-    })
-    .sort((a, b) => {
-      const left = a.unitPrice ?? a.price ?? Number.POSITIVE_INFINITY;
-      const right = b.unitPrice ?? b.price ?? Number.POSITIVE_INFINITY;
-      return left - right;
+  // The source files the same product twice under two spellings, sometimes at two
+  // different prices. A second record of the product being looked at is not an
+  // alternative to itself: it is collected separately and named on the page.
+  const currentKey = productKey(drugRecord);
+  const duplicates = [];
+  const seenIds = new Set([drugRecord.id]);
+  const seen = new Set();
+  const items = [];
+  for (const item of base) {
+    if (!item || !item.id || seenIds.has(item.id)) continue;
+    const key = productKey(item);
+    if (key && currentKey && key === currentKey) {
+      seenIds.add(item.id);
+      duplicates.push({ id: item.id, name: item.name, price: item.price });
+      continue;
+    }
+    seenIds.add(item.id);
+    if (key) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+    }
+    const pack = parsePack(item.nameEn || item.name);
+    items.push({
+      id: item.id,
+      name: item.name,
+      company: item.company || '',
+      price: item.price,
+      unitPrice: pack && item.price ? Math.round((item.price / pack.count) * 100) / 100 : null,
+      unitLabel: packLabel(pack),
+      form: parseForm(item.name),
     });
+  }
+  items.sort((a, b) => {
+    const left = a.unitPrice ?? a.price ?? Number.POSITIVE_INFINITY;
+    const right = b.unitPrice ?? b.price ?? Number.POSITIVE_INFINITY;
+    return left - right;
+  });
+  for (const extra of await sameProductRecords(drugRecord, currentKey, seenIds)) {
+    duplicates.push(extra);
+  }
 
   const cheapest = items.find((item) => item.price !== null) || null;
   const reference = drugRecord.price && items.length && cheapest ? cheapest : null;
   return {
     items,
+    duplicates,
     sourceUrl,
     groupLabel: group ? group.label : '',
     cheapest: reference,

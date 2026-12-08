@@ -75,13 +75,16 @@ export function strengthKey(input) {
 // Pulls the pack size out of a product name: "20 قرص" -> {count: 20, unit: 'قرص'}
 const SOLID_UNITS = [
   'قرص', 'اقراص', 'أقراص', 'كبسولة', 'كبسولات', 'لبوس', 'امبول', 'أمبول', 'فيال', 'قمع', 'شريط', 'اكياس', 'أكياس',
-  'tab', 'tabs', 'tablet', 'tablets', 'cap', 'caps', 'capsule', 'capsules', 'supp', 'supps', 'amp', 'amps', 'sachet', 'sachets', 'vial', 'vials',
+  'tab', 'tabs', 'tablet', 'tablets', 'cap', 'caps', 'caplet', 'caplets', 'capsule', 'capsules', 'supp', 'supps', 'amp', 'amps', 'sachet', 'sachets', 'vial', 'vials',
 ];
 
 export function parsePack(input) {
   if (!input) return null;
   const text = normalizeDigits(input);
-  const re = new RegExp(`(\\d+)\\s*(${SOLID_UNITS.join('|')})`);
+  // The source writes the pack in several ways: "24 tablets", "24 f.c. tabs.",
+  // "18 er tablets". The count and the unit are allowed a couple of short words
+  // between them; nothing else is.
+  const re = new RegExp(`(\\d+)\\s*(?:[a-z.%]+\\s*){0,3}(${SOLID_UNITS.join('|')})`);
   const match = text.match(re);
   if (!match) return null;
   const count = Number(match[1]);
@@ -118,7 +121,7 @@ const PACK_UNIT_AR = {
   'لبوس': 'لبوس', 'امبول': 'أمبول', 'أمبول': 'أمبول', 'فيال': 'فيال', 'قمع': 'لبوس',
   'شريط': 'شريط', 'اكياس': 'كيس', 'أكياس': 'كيس',
   tab: 'قرص', tabs: 'قرص', tablet: 'قرص', tablets: 'قرص',
-  cap: 'كبسولة', caps: 'كبسولة', capsule: 'كبسولة', capsules: 'كبسولة',
+  cap: 'كبسولة', caps: 'كبسولة', capsule: 'كبسولة', capsules: 'كبسولة', caplet: 'قرص', caplets: 'قرص',
   supp: 'لبوس', supps: 'لبوس', amp: 'أمبول', amps: 'أمبول',
   sachet: 'كيس', sachets: 'كيس', vial: 'فيال', vials: 'فيال',
 };
@@ -127,4 +130,51 @@ const PACK_UNIT_AR = {
 export function packLabel(pack) {
   if (!pack || !pack.count) return '';
   return `${pack.count} ${PACK_UNIT_AR[pack.unit] || pack.unit}`;
+}
+
+// The source prints a placeholder when it has no value yet, such as "(n/a yet)".
+const PLACEHOLDER = /\(\s*n\s*\/?\s*a[^)]*\)/gi;
+
+export function stripPlaceholders(input) {
+  if (!input) return '';
+  return String(input).replace(PLACEHOLDER, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// The source carries the same product under two spellings: "بنادول ادفانس" and
+// "بانادول ادفانس", or "24 caplets" and "24 f.c. tabs.". This keeps the part of
+// a name that identifies the product (brand and line) and takes out the dosage
+// form, the strength and the pack wording, so those two spellings land together.
+const NAME_FORM_WORDS = /\b(tab|tabs|tablet|tablets|cap|caplet|caplets|caps|capsule|capsules|f\.?c\.?|fc|sachet|sachets|supp|supps|amp|amps|vial|vials|syrup|susp|syr|drops?|cream|ointment|gel|spray|inhaler|inj)\b|أقراص|اقراص|قرص|كبسولات|كبسولة|اكياس|أكياس|كيس|شراب|قطرة|قطره|لبوس|تحاميل|امبول|أمبول|فيال|مرهم|كريم|بخاخ/g;
+
+export function nameKey(...names) {
+  const text = names.filter(Boolean).join(' ').toLowerCase();
+  return normalizeDigits(text)
+    .replace(/[\u064B-\u0652\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(NAME_FORM_WORDS, ' ')
+    .replace(/(\d+(?:\.\d+)?)\s*(mg|gm|g|ml|%|iu|مجم|مغ|ملجم|جم|مل)/g, ' ')
+    .replace(/[^a-z\u0621-\u064A0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Two source records are the same product when the brand and line, the strength
+// and the pack size agree. The release form is left in the name on purpose: an
+// extended-release product is not the same product as the immediate one.
+export function productKey(item) {
+  if (!item) return '';
+  // The English name is the one the source prints consistently for both records
+  // of a product; the Arabic one is spelled two ways. Fall back to the Arabic
+  // name only when there is no English one.
+  const key = item.nameEn ? nameKey(item.nameEn) : nameKey(item.name || '');
+  if (!key) return '';
+  // List cards carry the strength inside the name, product pages carry it in its
+  // own field; both are read the same way so the two records of one product get
+  // the same key.
+  const strength =
+    item.strengthKey || strengthKey(item.strength || '') || strengthKey(item.nameEn || item.name || '') || '';
+  const pack = parsePack(item.nameEn || item.name || '');
+  return [key, strength, pack ? pack.count : ''].join('|');
 }

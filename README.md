@@ -84,10 +84,12 @@ No build step is needed to read the code; the worker modules are plain ES module
 - Reviewed dose/warning text covers five molecules so far. Everything else points to the pharmacist and the leaflet inside the box.
 - Same active ingredient and same strength do not make two products interchangeable. Form, dose, route and release change how a medicine is used, so the app shows them side by side instead of implying a swap. A same-form product whose release is not stated is kept out of the matching group and gets no saving figure.
 - Alternatives are alternatives, not recommendations. Switching a medicine is a doctor's or pharmacist's call.
+- The source sometimes lists the same product twice, under two spellings and sometimes at two prices. The app shows one record for the medicine you opened and names the other record's price and check date on the page, instead of counting it as a cheaper alternative.
+- What it does not cover: interactions with your other medicines, contraindications for your condition, and dosing for children, pregnancy, breastfeeding, kidney or liver problems. Those need the leaflet, the pharmacist or the doctor.
 
 ## Disclaimer
 
-Dawak is a price comparison and general-information tool. It is not medical advice, not a diagnosis, and not a substitute for a doctor or pharmacist.
+Dawak is a price comparison and general-information tool. It is not medical advice, not a diagnosis, and not a substitute for a doctor, a pharmacist or the leaflet inside the box. It does not check whether a medicine is safe alongside the other medicines you take.
 
 ---
 
@@ -137,9 +139,11 @@ CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... ./scripts/deploy.sh dawak
 - نصوص الجرعة والتحذيرات المراجعة بتغطي خمس مواد لحد دلوقتي، والباقي بيحوّلك للصيدلي وللنشرة اللي جوه العلبة.
 - نفس المادة ونفس التركيز مش معناهم إن الدواين بديلين لبعض. الشكل والجرعة وطريقة الإعطاء والإطلاق بيغيّروا الاستخدام، والموقع بيعرضهم جنب بعض بدل ما يوحي بتبديل. والدوا اللي شكله زي بعض بس إطلاقه مش مذكور بيتحط في مجموعة لوحده من غير نسبة توفير.
 - البديل بديل، مش توصية. تغيير أي دوا قرار الدكتور أو الصيدلي.
+- المصدر ساعات بيسجّل نفس المنتج مرتين، باسمين مختلفين وأحيانًا بسعرين مختلفين. الموقع بيعرض سجل واحد للدوا اللي فتحته، وبيذكر سعر السجل التاني وتاريخ تحققه جوه الصفحة، بدل ما يحسبه بديل أرخص.
+- اللي مش مغطى: التعارضات مع الأدوية التانية اللي بتاخدها، والممنوعات لحالتك، وجرعات الأطفال والحمل والرضاعة والكلى والكبد. الحاجات دي محتاجة النشرة أو الصيدلي أو الدكتور.
 
 ## تنبيه
 
-دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش تشخيص، ومش بديل عن الدكتور أو الصيدلي.
+دواك أداة مقارنة أسعار ومعلومات عامة. مش استشارة طبية، ومش تشخيص، ومش بديل عن الدكتور أو الصيدلي أو النشرة اللي جوه العلبة. ومش بيفحص إذا كان الدوا متعارض مع أدوية تانية بتاخدها.
 
 </div>

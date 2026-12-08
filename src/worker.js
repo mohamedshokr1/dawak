@@ -5,6 +5,9 @@ import { buildSwap, describe } from './swap.js';
 import { parsePack, packLabel } from './util.js';
 
 const CACHE_SECONDS = 60 * 60 * 6;
+// Bumped on every deploy: a new key means readers never get a cached copy of
+// older parsing after a fix ships.
+const CACHE_VERSION = '2';
 const DATE_LIST_LIMIT = 20;
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -22,12 +25,19 @@ function text(message, status = 400) {
   return json({ error: message }, status, { 'cache-control': 'no-store' });
 }
 
+function cacheKey(request) {
+  const url = new URL(request.url);
+  url.searchParams.set('cv', CACHE_VERSION);
+  return new Request(url.toString(), { method: 'GET' });
+}
+
 async function cached(request, ctx, produce) {
   const cache = caches.default;
-  const hit = await cache.match(request);
+  const key = cacheKey(request);
+  const hit = await cache.match(key);
   if (hit) return hit;
   const response = await produce();
-  if (response.ok) ctx.waitUntil(cache.put(request, response.clone()));
+  if (response.ok) ctx.waitUntil(cache.put(key, response.clone()));
   return response;
 }
 
@@ -185,7 +195,12 @@ async function handleDrug(url, ctx) {
       .trim();
 
     const shown = [...comparable, ...releaseMismatch, ...releaseUnclear, ...otherForm].slice(0, 14);
-    const dates = await priceDates(shown.map((item) => item.id), { limit: DATE_LIST_LIMIT });
+    // A second record of the same product is not an alternative; it is shown on
+    // its own line, with its own price and its own check date.
+    const dupes = (alternatives.duplicates || []).slice(0, 4);
+    const dates = await priceDates([...shown.map((item) => item.id), ...dupes.map((item) => item.id)], {
+      limit: DATE_LIST_LIMIT,
+    });
     const withDate = (list) => withDates(list, dates);
     const pricedCheapest = cheapest ? { ...cheapest, checkedAt: dates[cheapest.id] || '' } : null;
 
@@ -196,6 +211,7 @@ async function handleDrug(url, ctx) {
         releaseMismatch: withDate(releaseMismatch).slice(0, 6),
         releaseUnclear: withDate(releaseUnclear).slice(0, 6),
         otherForm: withDate(otherForm).slice(0, 10),
+        duplicates: withDate(dupes),
         total: alternatives.items.length,
         source: { name: SOURCE.name, url: alternatives.sourceUrl || record.sourceUrl },
       },
